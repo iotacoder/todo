@@ -1,197 +1,188 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Security Violation Test</title>
-
-<style>
-body{
-    font-family:Arial;
-    margin:30px;
-}
-
-h2{
-    color:#333;
-}
-
-button{
-    padding:10px 18px;
-    margin-bottom:20px;
-}
-
-table{
-    border-collapse:collapse;
-    width:450px;
-}
-
-th,td{
-    border:1px solid #ccc;
-    padding:10px;
-}
-
-th{
-    background:#f5f5f5;
-}
-
-#log{
-    margin-top:25px;
-    border:1px solid #ccc;
-    height:250px;
-    overflow:auto;
-    padding:10px;
-    background:#fafafa;
-}
-</style>
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Access Denied scenarios</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; background: #f4f4f4; color: #111; }
+    .screen { min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 24px; }
+    .card { width: min(720px, 92vw); background: #fff; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.10); border: 1px solid rgba(0,0,0,0.06); padding: 34px 28px; text-align: center; }
+    .denied-title, .denied-copy { font-weight: 700; color: #cc0000; font-size: 15px; line-height: 1.2; margin-bottom: 14px; }
+    .denied-copy { font-weight: 400; line-height: 1.45; margin: 0 auto; max-width: 350px; }
+    .allowed-title { font-size: 22px; margin: 0 0 8px; }
+    .muted { color: #444; font-size: 14px; line-height: 1.45; }
+    .report { width: min(920px, 94vw); margin: 0 auto 40px; background: #fff; border-radius: 14px; padding: 24px; border: 1px solid rgba(0,0,0,0.06); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #eee; vertical-align: top; }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #666; }
+    .pass { color: #0a7a32; font-weight: 700; }
+    .fail { color: #cc0000; font-weight: 700; }
+    code { font-size: 12px; word-break: break-all; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    .signals { font-size: 13px; color: #333; text-align: left; margin-top: 18px; }
+    .signals div { margin: 4px 0; }
+  </style>
 </head>
 <body>
+  <div id="live" class="screen"></div>
+  <div class="report">
+    <h1>Scenario check</h1>
+    <p class="muted" id="summary"></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Device</th>
+          <th>Expected</th>
+          <th>Result</th>
+          <th>Check</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="signals" id="signals"></div>
+  </div>
 
-<h2>Security Violation Test</h2>
-
-<button id="fullscreenBtn">
-Enter Fullscreen
-</button>
-
-<table>
-<tr>
-<th>Violation</th>
-<th>Count</th>
-</tr>
-
-<tr>
-<td>Tab switched / window minimized </td>
-<td id="visibilityCount">0</td>
-</tr>
-
-<tr>
-<td>Window Lost Focus</td>
-<td id="blurCount">0</td>
-</tr>
-
-<tr>
-<td>Fullscreen Exited</td>
-<td id="fullscreenCount">0</td>
-</tr>
-
-<tr>
-<td>Copy Attempt</td>
-<td id="copyCount">0</td>
-</tr>
-
-<tr>
-<td>Paste Attempt</td>
-<td id="pasteCount">0</td>
-</tr>
-
-<tr>
-<td>Right Click</td>
-<td id="rightClickCount">0</td>
-</tr>
-
-</table>
-
-<div id="log"></div>
-
-<script>
-
-const counter={
-visibility:0,
-blur:0,
-fullscreen:0,
-copy:0,
-paste:0,
-rightClick:0
-};
-
-function log(message){
-    const time=new Date().toLocaleTimeString();
-
-    document.getElementById("log").innerHTML=
-    "["+time+"] "+message+"<br>"+
-    document.getElementById("log").innerHTML;
-}
-
-function update(){
-    document.getElementById("visibilityCount").innerText=counter.visibility;
-    document.getElementById("blurCount").innerText=counter.blur;
-    document.getElementById("fullscreenCount").innerText=counter.fullscreen;
-    document.getElementById("copyCount").innerText=counter.copy;
-    document.getElementById("pasteCount").innerText=counter.paste;
-    document.getElementById("rightClickCount").innerText=counter.rightClick;
-}
-
-document.addEventListener("visibilitychange",function(){
-
-    if(document.hidden){
-        counter.visibility++;
-        update();
-        log("Tab switched or window minimized");
+  <script>
+    function isIPadOS(nav) {
+      var ua = nav.userAgent || "";
+      return /iPad/i.test(ua) || (nav.platform === "MacIntel" && nav.maxTouchPoints > 1);
     }
 
-});
-
-window.addEventListener("blur",function(){
-
-    counter.blur++;
-    update();
-    log("Window lost focus");
-
-});
-
-window.addEventListener("focus",function(){
-    log("Window focused");
-});
-
-document.getElementById("fullscreenBtn").onclick=async function(){
-
-    if(!document.fullscreenElement){
-
-        await document.documentElement.requestFullscreen();
-
+    function isIPhone(nav) {
+      return /iPhone/i.test(nav.userAgent || "");
     }
 
-};
-
-document.addEventListener("fullscreenchange",function(){
-
-    if(!document.fullscreenElement){
-
-        counter.fullscreen++;
-        update();
-        log("Exited fullscreen");
-
+    function isAndroid(nav) {
+      return /Android/i.test(nav.userAgent || "");
     }
 
-});
+    function isWindows(nav) {
+      return /Windows/i.test(nav.userAgent || "");
+    }
 
-document.addEventListener("copy",function(e){
+    function isMac(nav) {
+      var ua = nav.userAgent || "";
+      return /Macintosh|Mac OS X/i.test(ua) && !isIPadOS(nav) && !isIPhone(nav) && !isAndroid(nav);
+    }
 
-    counter.copy++;
-    update();
-    log("Copy attempted");
+    function accessDecision(nav) {
+      if (isIPhone(nav)) return { allowed: false, device: "iPhone" };
+      if (isAndroid(nav)) return { allowed: false, device: "Android" };
+      if (isIPadOS(nav)) return { allowed: true, device: "iPad" };
+      if (isWindows(nav)) return { allowed: true, device: "Windows" };
+      if (isMac(nav)) return { allowed: true, device: "Mac" };
+      return { allowed: false, device: "Unsupported" };
+    }
 
-});
+    var scenarios = [
+      {
+        name: "iPad",
+        expected: true,
+        nav: {
+          userAgent: "Mozilla/5.0 (iPad; CPU OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1",
+          platform: "iPad",
+          maxTouchPoints: 5
+        }
+      },
+      {
+        name: "iPad desktop mode",
+        expected: true,
+        nav: {
+          userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15",
+          platform: "MacIntel",
+          maxTouchPoints: 5
+        }
+      },
+      {
+        name: "Mac",
+        expected: true,
+        nav: {
+          userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Safari/605.1.15",
+          platform: "MacIntel",
+          maxTouchPoints: 0
+        }
+      },
+      {
+        name: "Windows",
+        expected: true,
+        nav: {
+          userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          platform: "Win32",
+          maxTouchPoints: 0
+        }
+      },
+      {
+        name: "iPhone",
+        expected: false,
+        nav: {
+          userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1",
+          platform: "iPhone",
+          maxTouchPoints: 5
+        }
+      },
+      {
+        name: "Android",
+        expected: false,
+        nav: {
+          userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+          platform: "Linux armv8l",
+          maxTouchPoints: 5
+        }
+      }
+    ];
 
-document.addEventListener("paste",function(e){
+    function label(allowed) {
+      return allowed ? "Open" : "Access Denied";
+    }
 
-    counter.paste++;
-    update();
-    log("Paste attempted");
+    var liveNav = {
+      userAgent: navigator.userAgent || "",
+      platform: navigator.platform || "",
+      maxTouchPoints: navigator.maxTouchPoints || 0
+    };
+    var live = accessDecision(liveNav);
+    var liveHost = document.getElementById("live");
 
-});
+    if (live.allowed) {
+      liveHost.innerHTML =
+        '<div class="card">' +
+          '<div class="allowed-title">Test opened</div>' +
+          '<p class="muted">This device is allowed (' + live.device + ').</p>' +
+        '</div>';
+    } else {
+      liveHost.innerHTML =
+        '<div class="card">' +
+          '<div class="denied-title">Access Denied</div>' +
+          '<div class="denied-copy">You are attempting to access this test from an unsupported setup. Please rejoin using a supported device and browser.</div>' +
+        '</div>';
+    }
 
-document.addEventListener("contextmenu",function(e){
+    var passed = 0;
+    var rows = document.getElementById("rows");
+    scenarios.forEach(function (scenario) {
+      var result = accessDecision(scenario.nav);
+      var ok = result.allowed === scenario.expected;
+      if (ok) passed += 1;
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td>" + scenario.name + "</td>" +
+        "<td>" + label(scenario.expected) + "</td>" +
+        "<td>" + label(result.allowed) + " (" + result.device + ")</td>" +
+        "<td class=\"" + (ok ? "pass" : "fail") + "\">" + (ok ? "Pass" : "Fail") + "</td>";
+      rows.appendChild(tr);
+    });
 
-    e.preventDefault();
+    document.getElementById("summary").textContent =
+      passed + " of " + scenarios.length + " scenarios passed. Open on iPad, Mac, and Windows. Access Denied on iPhone and Android.";
 
-    counter.rightClick++;
-    update();
-
-    log("Right click attempted");
-
-});
-
-</script>
-
+    document.getElementById("signals").innerHTML =
+      "<div><strong>This browser</strong></div>" +
+      "<div>User agent: <code>" + liveNav.userAgent + "</code></div>" +
+      "<div>Platform: <code>" + liveNav.platform + "</code></div>" +
+      "<div>maxTouchPoints: <code>" + liveNav.maxTouchPoints + "</code></div>" +
+      "<div>Decision: <code>" + label(live.allowed) + " (" + live.device + ")</code></div>";
+  </script>
 </body>
 </html>
